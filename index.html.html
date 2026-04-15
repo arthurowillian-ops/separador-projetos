@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Separação de Projetos | Arthur Willian</title>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <style>
+        :root {
+            --primary-red: #D32F2F;
+            --bg-white: #FFFFFF;
+            --ui-gray: #F2F2F2;
+            --text-dark: #333333;
+            --border-light: #E0E0E0;
+        }
+
+        * { box-sizing: border-box; transition: all 0.2s ease; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg-white);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            color: var(--text-dark);
+        }
+
+        .hidden { display: none !important; }
+
+        /* --- TELA DE ENTRADA --- */
+        #login-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-box {
+            width: 100%;
+            max-width: 450px;
+            padding: 60px 40px;
+            text-align: center;
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        .login-box h1 {
+            color: var(--primary-red);
+            font-size: 1.6rem;
+            margin-bottom: 40px;
+            text-transform: uppercase;
+        }
+
+        /* --- TELA PRINCIPAL --- */
+        #separation-container {
+            flex: 1;
+            padding: 40px 20px;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .header-app {
+            border-bottom: 2px solid var(--primary-red);
+            margin-bottom: 30px;
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--primary-red);
+            background: var(--ui-gray);
+            padding: 60px 20px;
+            text-align: center;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .action-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .btn-main {
+            padding: 16px;
+            background-color: var(--primary-red);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            text-transform: uppercase;
+        }
+
+        .btn-main:hover { background-color: #b71c1c; transform: translateY(-2px); }
+        .btn-sec { background-color: #444; }
+
+        .result-card {
+            background: white;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        /* --- LISTA DE DOWNLOADS E MENU --- */
+        .download-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid var(--ui-gray);
+            position: relative;
+        }
+
+        .actions-group {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .download-link {
+            color: var(--primary-red);
+            text-decoration: none;
+            font-weight: bold;
+            padding: 8px 16px;
+            border: 1px solid var(--primary-red);
+            border-radius: 4px;
+        }
+
+        .menu-dots {
+            cursor: pointer;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .menu-dots span {
+            width: 18px;
+            height: 2px;
+            background-color: #888;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            right: 0;
+            top: 45px;
+            background: white;
+            border: 1px solid var(--border-light);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-radius: 4px;
+            z-index: 100;
+            width: 180px;
+        }
+
+        .dropdown-menu button {
+            width: 100%;
+            padding: 12px;
+            background: none;
+            border: none;
+            text-align: left;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: #444;
+        }
+
+        .dropdown-menu button:hover { background-color: var(--ui-gray); }
+
+        footer { padding: 25px; text-align: center; font-size: 0.85rem; color: #999; }
+        .blink { animation: blinker 2s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0.3; } }
+    </style>
+</head>
+<body>
+
+    <div id="login-container">
+        <div class="login-box">
+            <h1>Sistema de Separação de Projetos</h1>
+            <button class="btn-main" style="width: 200px;" onclick="iniciar()">ENTRAR</button>
+        </div>
+    </div>
+
+    <div id="separation-container" class="hidden">
+        <div class="header-app">
+            <h2 style="margin:0">Painel de Separação</h2>
+            <span style="font-size: 0.75rem; color: #666; font-weight: bold;">v1.3 | Optimus Engine</span>
+        </div>
+
+        <div class="drop-zone">
+            <p style="font-size: 1.1rem; margin-bottom: 20px;">Selecione os arquivos PDF gerados pelo <strong>Construcode</strong></p>
+            <input type="file" id="input-pdf" multiple accept="application/pdf">
+        </div>
+
+        <div class="action-bar">
+            <button class="btn-main" onclick="processar()">SEPARAR PROJETOS</button>
+            <button class="btn-main btn-sec" onclick="limpar()">LIMPAR TUDO</button>
+        </div>
+
+        <div id="status" style="text-align: center; font-weight: bold; margin-bottom: 15px; color: var(--primary-red);"></div>
+
+        <div id="resultados" class="result-card hidden">
+            <h3 style="margin-top:0; border-bottom: 2px solid var(--ui-gray); padding-bottom: 10px;">Arquivos Separados</h3>
+            <div id="lista-arquivos"></div>
+        </div>
+    </div>
+
+    <footer><span class="blink">Created by Arthur Willian</span></footer>
+
+    <script>
+        // Configuração do PDF.js Worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        let documentosGerados = {};
+
+        function iniciar() {
+            document.getElementById('login-container').classList.add('hidden');
+            document.getElementById('separation-container').classList.remove('hidden');
+        }
+
+        function limpar() {
+            document.getElementById('input-pdf').value = "";
+            document.getElementById('lista-arquivos').innerHTML = "";
+            document.getElementById('resultados').classList.add('hidden');
+            document.getElementById('status').innerText = "";
+            documentosGerados = {};
+        }
+
+        function toggleMenu(id) {
+            const menu = document.getElementById(`menu-${id}`);
+            menu.classList.toggle('hidden');
+        }
+
+        async function baixarLeve(formato) {
+            const status = document.getElementById('status');
+            status.innerText = `Otimizando versão leve para ${formato}...`;
+            
+            const pdfOriginal = documentosGerados[formato];
+            const pdfBytes = await pdfOriginal.save();
+            
+            // Carregar o PDF para rasterização
+            const loadingTask = pdfjsLib.getDocument({data: pdfBytes});
+            const pdfDoc = await loadingTask.promise;
+            
+            const novoPdf = await PDFLib.PDFDocument.create();
+            
+            for (let i = 1; i <= pdfDoc.numPages; i++) {
+                const page = await pdfDoc.getPage(i);
+                const viewport = page.getViewport({scale: 2.0}); // Qualidade boa para impressão
+                
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+
+                await page.render({canvasContext: context, viewport: viewport}).promise;
+                
+                const imgData = canvas.toDataURL('image/jpeg', 0.7);
+                const img = await novoPdf.embedJpg(imgData);
+                
+                const novoPage = novoPdf.addPage([viewport.width * 0.75, viewport.height * 0.75]); // Ajuste de escala para PDFLib
+                novoPage.drawImage(img, {
+                    x: 0,
+                    y: 0,
+                    width: novoPage.getWidth(),
+                    height: novoPage.getHeight(),
+                });
+            }
+
+            const finalBytes = await novoPdf.save();
+            const blob = new Blob([finalBytes], { type: 'application/pdf' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `LEVE_Projetos_${formato}.pdf`;
+            link.click();
+            status.innerText = "Versão leve baixada!";
+        }
+
+        async function processar() {
+            const input = document.getElementById('input-pdf');
+            const status = document.getElementById('status');
+            const lista = document.getElementById('lista-arquivos');
+            
+            if (input.files.length === 0) return alert("Selecione os arquivos.");
+
+            status.innerText = "Processando pranchas...";
+            lista.innerHTML = "";
+            documentosGerados = {};
+            
+            const arquivos = Array.from(input.files);
+            const formatos = ['A1', 'A2', 'A3', 'A4', 'Outros'];
+            
+            for (let f of formatos) {
+                documentosGerados[f] = await PDFLib.PDFDocument.create();
+            }
+
+            const detectados = new Set();
+
+            for (const arq of arquivos) {
+                const data = await arq.arrayBuffer();
+                const pdfDoc = await PDFLib.PDFDocument.load(data);
+                const paginas = pdfDoc.getPages();
+
+                for (let i = 0; i < paginas.length; i++) {
+                    const { width, height } = paginas[i].getSize();
+                    const maiorLado = Math.round(Math.max(width, height) * 0.352778);
+
+                    let f = 'Outros';
+                    if (maiorLado >= 830 && maiorLado <= 850) f = 'A1';
+                    else if (maiorLado >= 590 && maiorLado <= 610) f = 'A2';
+                    else if (maiorLado >= 410 && maiorLado <= 430) f = 'A3';
+                    else if (maiorLado >= 290 && maiorLado <= 310) f = 'A4';
+
+                    const [copia] = await documentosGerados[f].copyPages(pdfDoc, [i]);
+                    documentosGerados[f].addPage(copia);
+                    detectados.add(f);
+                }
+            }
+
+            for (let f of detectados) {
+                const bytes = await documentosGerados[f].save();
+                const url = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
+                
+                const item = document.createElement('div');
+                item.className = 'download-item';
+                item.innerHTML = `
+                    <span>Projetos em formato <strong>${f}</strong></span>
+                    <div class="actions-group">
+                        <a href="${url}" download="Projetos_${f}.pdf" class="download-link">BAIXAR PDF</a>
+                        <div class="menu-dots" onclick="toggleMenu('${f}')">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <div id="menu-${f}" class="dropdown-menu hidden">
+                            <button onclick="baixarLeve('${f}')">Baixar versão leve</button>
+                        </div>
+                    </div>
+                `;
+                lista.appendChild(item);
+            }
+
+            status.innerText = "Concluído!";
+            document.getElementById('resultados').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
